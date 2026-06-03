@@ -1,0 +1,2013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="WhatsApp Appointment Reminder System — manage patient appointments with automated WhatsApp reminders.">
+    <title>WhatsApp Appointment Reminder</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* ── Reset & Variables ──────────────────────────────────────── */
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #06060f;
+            --bg-secondary: #0d0d1a;
+            --bg-card: rgba(18, 18, 35, 0.7);
+            --bg-card-hover: rgba(25, 25, 50, 0.85);
+            --bg-input: rgba(12, 12, 25, 0.8);
+            --border-subtle: rgba(255, 255, 255, 0.06);
+            --border-glow: rgba(37, 211, 102, 0.25);
+            --text-primary: #f0f0f5;
+            --text-secondary: #8888a0;
+            --text-muted: #555570;
+            --whatsapp: #25D366;
+            --whatsapp-dark: #1da851;
+            --whatsapp-glow: rgba(37, 211, 102, 0.15);
+            --accent-cyan: #22d3ee;
+            --accent-violet: #8b5cf6;
+            --accent-rose: #f43f5e;
+            --accent-amber: #f59e0b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --radius-sm: 8px;
+            --radius-md: 14px;
+            --radius-lg: 20px;
+            --radius-xl: 28px;
+            --shadow-glow: 0 0 40px rgba(37, 211, 102, 0.08);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            font-family: var(--font);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── Animated Background ───────────────────────────────────── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 80% 50% at 20% 10%, rgba(37, 211, 102, 0.06) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 40% at 80% 90%, rgba(139, 92, 246, 0.05) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 50% at 50% 50%, rgba(34, 211, 238, 0.03) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Grid Overlay ──────────────────────────────────────────── */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Header ────────────────────────────────────────────────── */
+        .header {
+            position: relative;
+            z-index: 10;
+            padding: 28px 48px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-subtle);
+            backdrop-filter: blur(20px);
+            background: rgba(6, 6, 15, 0.6);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: var(--radius-md);
+            background: linear-gradient(135deg, var(--whatsapp), #1ead50);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            box-shadow: 0 4px 20px rgba(37, 211, 102, 0.3);
+            animation: pulse-glow 3s ease-in-out infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 4px 20px rgba(37, 211, 102, 0.3); }
+            50% { box-shadow: 0 4px 35px rgba(37, 211, 102, 0.5); }
+        }
+
+        .header-title {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .header-title span {
+            background: linear-gradient(135deg, var(--whatsapp), var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 400;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logout-btn {
+            padding: 8px 16px;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: var(--radius-sm);
+            color: var(--danger);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .logout-btn:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .live-clock {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-variant-numeric: tabular-nums;
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--success);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: blink 2s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* ── Main Layout ───────────────────────────────────────────── */
+        .main-content {
+            position: relative;
+            z-index: 10;
+            display: grid;
+            grid-template-columns: 420px 1fr;
+            gap: 0;
+            min-height: calc(100vh - 102px);
+        }
+
+        /* ── Form Panel (Left Sidebar) ─────────────────────────────── */
+        .form-panel {
+            padding: 36px 32px;
+            border-right: 1px solid var(--border-subtle);
+            background: rgba(8, 8, 18, 0.4);
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-title {
+            font-size: 17px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel-title-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: var(--radius-sm);
+            background: var(--whatsapp-glow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+        }
+
+        .panel-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 28px;
+            line-height: 1.5;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 0; /* Handled by row gap when in row */
+        }
+        
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 8px;
+        }
+
+        .form-input,
+        .form-textarea {
+            width: 100%;
+            padding: 13px 16px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-family: var(--font);
+            font-size: 14px;
+            transition: var(--transition);
+            outline: none;
+        }
+
+        .form-input:focus,
+        .form-textarea:focus {
+            border-color: var(--whatsapp);
+            box-shadow: 0 0 0 3px var(--whatsapp-glow), 0 0 20px rgba(37, 211, 102, 0.08);
+        }
+
+        .form-input::placeholder,
+        .form-textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-input::-webkit-calendar-picker-indicator {
+            filter: invert(0.6);
+            cursor: pointer;
+        }
+
+        .phone-input-wrapper {
+            position: relative;
+        }
+
+        .phone-prefix {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 14px;
+            pointer-events: none;
+        }
+
+        .phone-input-wrapper .form-input {
+            padding-left: 42px;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 15px 24px;
+            background: linear-gradient(135deg, var(--whatsapp), var(--whatsapp-dark));
+            color: #fff;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-family: var(--font);
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .submit-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, transparent, rgba(255,255,255,0.1), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s;
+        }
+
+        .submit-btn:hover::before {
+            transform: translateX(100%);
+        }
+
+        .submit-btn:hover {
+            box-shadow: 0 8px 30px rgba(37, 211, 102, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .submit-btn .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            display: none;
+        }
+
+        .submit-btn.loading .spinner {
+            display: block;
+        }
+
+        .submit-btn.loading .btn-text {
+            display: none;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ── Toast Notification ────────────────────────────────────── */
+        .toast-container {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            padding: 14px 22px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 500;
+            color: #fff;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            transform: translateX(120%);
+            animation: toast-slide 4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toast.success {
+            background: rgba(16, 185, 129, 0.9);
+            border: 1px solid rgba(16, 185, 129, 0.5);
+        }
+
+        .toast.error {
+            background: rgba(239, 68, 68, 0.9);
+            border: 1px solid rgba(239, 68, 68, 0.5);
+        }
+
+        @keyframes toast-slide {
+            0% { transform: translateX(120%); opacity: 0; }
+            8% { transform: translateX(0); opacity: 1; }
+            85% { transform: translateX(0); opacity: 1; }
+            100% { transform: translateX(120%); opacity: 0; }
+        }
+
+        /* ── Dashboard Panel (Right) ───────────────────────────────── */
+        .dashboard-panel {
+            padding: 36px 40px;
+            overflow-y: auto;
+        }
+
+        .dashboard-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 28px;
+        }
+
+        .dashboard-title {
+            font-size: 17px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .refresh-btn {
+            padding: 8px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-family: var(--font);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .refresh-btn:hover {
+            border-color: var(--whatsapp);
+            color: var(--whatsapp);
+            background: var(--whatsapp-glow);
+        }
+
+        .refresh-icon {
+            transition: transform 0.4s;
+        }
+
+        .refresh-btn:hover .refresh-icon {
+            transform: rotate(180deg);
+        }
+
+        /* ── Stats Row ─────────────────────────────────────────────── */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            border-radius: 2px 2px 0 0;
+        }
+
+        .stat-card:nth-child(1)::before { background: linear-gradient(90deg, var(--whatsapp), var(--accent-cyan)); }
+        .stat-card:nth-child(2)::before { background: linear-gradient(90deg, var(--accent-cyan), var(--accent-violet)); }
+        .stat-card:nth-child(3)::before { background: linear-gradient(90deg, var(--accent-violet), var(--accent-rose)); }
+        .stat-card:nth-child(4)::before { background: linear-gradient(90deg, var(--accent-amber), var(--whatsapp)); }
+
+        .stat-card:hover {
+            border-color: rgba(255, 255, 255, 0.1);
+            background: var(--bg-card-hover);
+            transform: translateY(-2px);
+        }
+
+        .stat-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: -1px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-card:nth-child(1) .stat-value { color: var(--whatsapp); }
+        .stat-card:nth-child(2) .stat-value { color: var(--accent-cyan); }
+        .stat-card:nth-child(3) .stat-value { color: var(--accent-violet); }
+        .stat-card:nth-child(4) .stat-value { color: var(--accent-amber); }
+
+        /* ── Appointment Cards ─────────────────────────────────────── */
+        .appointments-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .appt-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 20px 24px;
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            align-items: center;
+            gap: 20px;
+            transition: var(--transition);
+            animation: card-in 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        @keyframes card-in {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .appt-card:hover {
+            border-color: rgba(255, 255, 255, 0.08);
+            background: var(--bg-card-hover);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .appt-info {
+            min-width: 0;
+        }
+
+        .appt-name {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .appt-details {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .appt-detail {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .appt-detail .icon {
+            font-size: 14px;
+            opacity: 0.7;
+        }
+
+        .appt-notes {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 6px;
+            font-style: italic;
+        }
+
+        .reminder-badge {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            letter-spacing: 0.3px;
+        }
+
+        .reminder-badge.pending {
+            background: rgba(245, 158, 11, 0.12);
+            color: var(--accent-amber);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .reminder-badge.sent {
+            background: rgba(16, 185, 129, 0.12);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .reminder-badge.past {
+            background: rgba(100, 100, 130, 0.12);
+            color: var(--text-muted);
+            border: 1px solid rgba(100, 100, 130, 0.2);
+        }
+
+        .delete-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: var(--radius-sm);
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            font-size: 16px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .delete-btn:hover {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.3);
+            color: var(--danger);
+        }
+
+        /* ── Empty State ───────────────────────────────────────────── */
+        .empty-state {
+            text-align: center;
+            padding: 80px 40px;
+            color: var(--text-muted);
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.4;
+        }
+
+        .empty-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .empty-desc {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        /* ── Loading Skeleton ──────────────────────────────────────── */
+        .skeleton-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            animation: shimmer 1.5s ease-in-out infinite;
+        }
+
+        .skeleton-line {
+            height: 14px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+
+        .skeleton-line:nth-child(1) { width: 40%; }
+        .skeleton-line:nth-child(2) { width: 70%; }
+        .skeleton-line:nth-child(3) { width: 55%; }
+
+        @keyframes shimmer {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* ── Timezone Badge ────────────────────────────────────────── */
+        .tz-badge {
+            font-size: 11px;
+            color: var(--accent-cyan);
+            background: rgba(34, 211, 238, 0.08);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        /* ── Responsive ────────────────────────────────────────────── */
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            .form-panel {
+                border-right: none;
+                border-bottom: 1px solid var(--border-subtle);
+            }
+            .stats-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .header {
+                padding: 20px 24px;
+            }
+            .dashboard-panel {
+                padding: 28px 24px;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .stats-row {
+                grid-template-columns: 1fr 1fr;
+            }
+            .appt-card {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+            .appt-card > .reminder-badge,
+            .appt-card > .delete-btn {
+                justify-self: start;
+            }
+            .header-right {
+                display: none;
+            }
+        }
+
+        /* ── Scrollbar ─────────────────────────────────────────────── */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.08);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.15);
+        }
+
+        /* ── Import Zone ───────────────────────────────────────────── */
+        .import-divider {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin: 28px 0 20px;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+        }
+
+        .import-divider::before,
+        .import-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border-subtle);
+        }
+
+        .import-zone {
+            border: 2px dashed rgba(255, 255, 255, 0.08);
+            border-radius: var(--radius-md);
+            padding: 28px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .import-zone:hover,
+        .import-zone.drag-over {
+            border-color: var(--whatsapp);
+            background: var(--whatsapp-glow);
+        }
+
+        .import-zone.drag-over {
+            box-shadow: 0 0 30px rgba(37, 211, 102, 0.15);
+        }
+
+        .import-zone-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+            opacity: 0.5;
+        }
+
+        .import-zone-text {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .import-zone-hint {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .import-zone input[type='file'] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .format-badges {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .format-badge {
+            font-size: 10px;
+            padding: 3px 10px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* ── Import Preview Modal ──────────────────────────────────── */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 500;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            animation: fade-in 0.25s ease;
+        }
+
+        @keyframes fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 900px;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+            animation: modal-in 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes modal-in {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal-header {
+            padding: 24px 28px;
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal-count {
+            font-size: 12px;
+            background: var(--whatsapp-glow);
+            color: var(--whatsapp);
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            font-size: 16px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close:hover {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.3);
+            color: var(--danger);
+        }
+
+        .modal-body {
+            padding: 20px 28px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .modal-phone-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            margin-bottom: 18px;
+        }
+
+        .modal-phone-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .modal-phone-input {
+            flex: 1;
+            padding: 8px 14px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-family: var(--font);
+            font-size: 14px;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .modal-phone-input:focus {
+            border-color: var(--whatsapp);
+            box-shadow: 0 0 0 2px var(--whatsapp-glow);
+        }
+
+        .modal-errors {
+            padding: 12px 16px;
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: var(--radius-sm);
+            margin-bottom: 16px;
+            font-size: 12px;
+            color: #f87171;
+        }
+
+        .modal-errors summary {
+            cursor: pointer;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .modal-col-mapping {
+            padding: 10px 16px;
+            background: rgba(34, 211, 238, 0.06);
+            border: 1px solid rgba(34, 211, 238, 0.15);
+            border-radius: var(--radius-sm);
+            margin-bottom: 16px;
+            font-size: 12px;
+            color: var(--accent-cyan);
+        }
+
+        /* ── Import Event Row ──────────────────────────────────────── */
+        .import-event {
+            display: grid;
+            grid-template-columns: 32px 1fr 160px auto;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            margin-bottom: 8px;
+            transition: var(--transition);
+        }
+
+        .import-event:hover {
+            border-color: rgba(255,255,255,0.08);
+        }
+
+        .import-event.duplicate {
+            border-color: rgba(245, 158, 11, 0.3);
+            background: rgba(245, 158, 11, 0.04);
+        }
+
+        .import-event.skipped {
+            opacity: 0.4;
+        }
+
+        .import-check {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--whatsapp);
+            cursor: pointer;
+        }
+
+        .import-event-info {
+            min-width: 0;
+        }
+
+        .import-event-name {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .import-event-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .import-event-phone {
+            padding: 6px 10px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-family: var(--font);
+            font-size: 13px;
+            width: 160px;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .import-event-phone:focus {
+            border-color: var(--whatsapp);
+        }
+
+        .import-event-phone.empty {
+            border-color: rgba(245, 158, 11, 0.5);
+        }
+
+        .dup-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .dup-btn {
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 6px;
+            border: 1px solid var(--border-subtle);
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-family: var(--font);
+            transition: var(--transition);
+        }
+
+        .dup-btn:hover {
+            background: rgba(255,255,255,0.05);
+        }
+
+        .dup-btn.active {
+            background: var(--whatsapp-glow);
+            border-color: var(--whatsapp);
+            color: var(--whatsapp);
+        }
+
+        .dup-badge {
+            font-size: 10px;
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--accent-amber);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        /* ── Modal Footer ──────────────────────────────────────────── */
+        .modal-footer {
+            padding: 18px 28px;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .modal-footer-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .select-all-btn {
+            padding: 6px 14px;
+            font-size: 12px;
+            font-weight: 500;
+            border-radius: 6px;
+            border: 1px solid var(--border-subtle);
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-family: var(--font);
+            transition: var(--transition);
+        }
+
+        .select-all-btn:hover {
+            border-color: var(--whatsapp);
+            color: var(--whatsapp);
+        }
+
+        .import-count {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .modal-footer-right {
+            display: flex;
+            gap: 10px;
+        }
+
+        .cancel-btn {
+            padding: 10px 20px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-subtle);
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: var(--font);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .cancel-btn:hover {
+            border-color: rgba(239, 68, 68, 0.3);
+            color: var(--danger);
+        }
+
+        .import-btn {
+            padding: 10px 24px;
+            border-radius: var(--radius-sm);
+            border: none;
+            background: linear-gradient(135deg, var(--whatsapp), var(--whatsapp-dark));
+            color: #fff;
+            font-family: var(--font);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .import-btn:hover {
+            box-shadow: 0 6px 24px rgba(37, 211, 102, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .import-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .import-btn .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            display: none;
+        }
+
+        .import-btn.loading .spinner { display: block; }
+        .import-btn.loading .btn-label { display: none; }
+
+        @media (max-width: 768px) {
+            .import-event {
+                grid-template-columns: 32px 1fr;
+                gap: 10px;
+            }
+            .import-event-phone,
+            .dup-actions {
+                grid-column: 1 / -1;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ── Header ──────────────────────────────────────────────── -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo-icon">💬</div>
+            <div>
+                <h1 class="header-title"><span>Appointment Reminder</span></h1>
+                <p class="header-subtitle">WhatsApp-powered scheduling</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="live-clock" id="liveClock">--:--:-- --</div>
+            <div class="status-badge">
+                <div class="status-dot"></div>
+                System Active
+            </div>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+    </header>
+
+    <!-- ── Main Content ────────────────────────────────────────── -->
+    <main class="main-content">
+
+        <!-- ── Form Panel ──────────────────────────────────────── -->
+        <section class="form-panel">
+            <div class="panel-title">
+                <div class="panel-title-icon">📋</div>
+                New Appointment
+            </div>
+            <p class="panel-desc">Fill in the details below. A WhatsApp confirmation will be sent immediately, and a reminder 1 hour before the appointment.</p>
+
+            <form id="appointmentForm" autocomplete="off">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="customerName">Customer/Event Name</label>
+                        <input class="form-input" type="text" id="customerName" name="customer_name" placeholder="e.g. Sarah Johnson" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="customerEmail">Email Address</label>
+                        <input class="form-input" type="email" id="customerEmail" name="customer_email" placeholder="e.g. sarah@example.com">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="title">Title <span style="color: var(--text-muted); font-weight: 400; text-transform: none;">(optional)</span></label>
+                        <input class="form-input" type="text" id="title" name="title" placeholder="e.g. Consultation">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="phone">Phone Number <span style="color: var(--text-muted); font-weight: 400; text-transform: none;">(optional)</span></label>
+                        <div class="phone-input-wrapper">
+                            <span class="phone-prefix">+</span>
+                            <input class="form-input" type="tel" id="phone" name="phone" placeholder="91 98765 43210">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="appointmentDt">Date & Time</label>
+                        <input class="form-input" type="datetime-local" id="appointmentDt" name="appointment_dt" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="duration">Duration (mins)</label>
+                        <input class="form-input" type="number" id="duration" name="duration" value="30" min="5">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="location">Location <span style="color: var(--text-muted); font-weight: 400; text-transform: none;">(optional)</span></label>
+                        <input class="form-input" type="text" id="location" name="location" placeholder="e.g. Room 204">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="staff">Staff <span style="color: var(--text-muted); font-weight: 400; text-transform: none;">(optional)</span></label>
+                        <input class="form-input" type="text" id="staff" name="staff" placeholder="e.g. Dr. Smith">
+                    </div>
+                </div>
+
+                <div class="form-group full-width" style="margin-bottom: 20px;">
+                    <label class="form-label" for="notes">Notes <span style="color: var(--text-muted); font-weight: 400; text-transform: none;">(optional)</span></label>
+                    <textarea class="form-textarea" id="notes" name="notes" placeholder="Any special instructions or notes..." rows="2"></textarea>
+                </div>
+                
+                <div class="form-group" style="display:none">
+                    <label class="form-label" for="timezone">Timezone</label>
+                    <input class="form-input" type="text" id="timezone" name="timezone" readonly>
+                </div>
+
+                <button class="submit-btn" type="submit" id="submitBtn">
+                    <span class="btn-text">📱 Schedule & Confirm</span>
+                    <div class="spinner"></div>
+                </button>
+            </form>
+
+            <!-- Import Zone -->
+            <div class="import-divider">Or import from calendar</div>
+            <div class="import-zone" id="importZone">
+                <input type="file" id="importFileInput" accept=".ics,.csv">
+                <div class="import-zone-icon">📥</div>
+                <div class="import-zone-text">Drag & drop or click to upload</div>
+                <div class="import-zone-hint">.ics or .csv files</div>
+                <div class="format-badges">
+                    <span class="format-badge">Google Calendar</span>
+                    <span class="format-badge">Outlook</span>
+                    <span class="format-badge">Apple</span>
+                    <span class="format-badge">CSV</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── Dashboard Panel ─────────────────────────────────── -->
+        <section class="dashboard-panel">
+            <div class="dashboard-header">
+                <div class="dashboard-title">
+                    📊 Appointments Dashboard
+                </div>
+                <button class="refresh-btn" id="refreshBtn" onclick="loadAppointments()">
+                    <span class="refresh-icon">↻</span>
+                    Refresh
+                </button>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats-row" id="statsRow">
+                <div class="stat-card">
+                    <div class="stat-label">Total</div>
+                    <div class="stat-value" id="statTotal">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Today</div>
+                    <div class="stat-value" id="statToday">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Upcoming</div>
+                    <div class="stat-value" id="statUpcoming">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Reminders Sent</div>
+                    <div class="stat-value" id="statReminders">0</div>
+                </div>
+            </div>
+
+            <!-- Appointments List -->
+            <div class="appointments-list" id="appointmentsList">
+                <!-- Skeleton loaders shown on initial load -->
+                <div class="skeleton-card"><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div></div>
+                <div class="skeleton-card"><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ── Import Preview Modal ────────────────────────────────── -->
+    <div class="modal-overlay" id="importModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">
+                    📥 Import Preview
+                    <span class="modal-count" id="modalCount">0 events</span>
+                </div>
+                <button class="modal-close" id="modalClose" onclick="closeImportModal()">✕</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Populated by JS -->
+            </div>
+            <div class="modal-footer">
+                <div class="modal-footer-left">
+                    <button class="select-all-btn" id="selectAllBtn" onclick="toggleSelectAll()">Select All</button>
+                    <span class="import-count" id="importCountLabel">0 selected</span>
+                </div>
+                <div class="modal-footer-right">
+                    <button class="cancel-btn" onclick="closeImportModal()">Cancel</button>
+                    <button class="import-btn" id="confirmImportBtn" onclick="confirmImport()">
+                        <span class="btn-label">Import Selected</span>
+                        <div class="spinner"></div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Toast Container ─────────────────────────────────────── -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // ── State ─────────────────────────────────────────────────
+        const API_BASE = '/api/appointments';
+        let appointments = [];
+        const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+        // ── Auth ──────────────────────────────────────────────────
+        function getAuthToken() {
+            return localStorage.getItem('access_token');
+        }
+
+        function requireAuth() {
+            if (!getAuthToken()) {
+                window.location.href = '/login';
+                return false;
+            }
+            return true;
+        }
+
+        function logout() {
+            localStorage.removeItem('access_token');
+            window.location.href = '/login';
+        }
+
+        async function apiFetch(url, options = {}) {
+            if (!requireAuth()) return;
+            
+            options.headers = {
+                ...options.headers,
+                'Authorization': `Bearer ${getAuthToken()}`
+            };
+            
+            const res = await fetch(url, options);
+            if (res.status === 401) {
+                logout();
+            }
+            return res;
+        }
+
+        // ── Init ──────────────────────────────────────────────────
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!requireAuth()) return;
+            
+            // Set timezone field
+            document.getElementById('timezone').value = userTimezone;
+
+            // Set min datetime to now
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            const minDt = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+            document.getElementById('appointmentDt').setAttribute('min', minDt);
+
+            // Start live clock
+            updateClock();
+            setInterval(updateClock, 1000);
+
+            // Load appointments
+            loadAppointments();
+
+            // Auto-refresh every 30 seconds
+            setInterval(loadAppointments, 30000);
+
+            // Form submit
+            document.getElementById('appointmentForm').addEventListener('submit', handleSubmit);
+        });
+
+        // ── Live Clock ────────────────────────────────────────────
+        function updateClock() {
+            const now = new Date();
+            const options = {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true,
+                timeZone: userTimezone
+            };
+            document.getElementById('liveClock').textContent = now.toLocaleTimeString('en-US', options);
+        }
+
+        // ── Load Appointments ─────────────────────────────────────
+        async function loadAppointments() {
+            try {
+                const res = await apiFetch(API_BASE);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                appointments = await res.json();
+                renderDashboard();
+            } catch (err) {
+                console.error('Failed to load appointments:', err);
+            }
+        }
+
+        // ── Render Dashboard ──────────────────────────────────────
+        function renderDashboard() {
+            updateStats();
+            renderAppointments();
+        }
+
+        function updateStats() {
+            const now = new Date();
+            const todayStr = now.toLocaleDateString('en-CA'); // YYYY-MM-DD
+
+            const total = appointments.length;
+            const today = appointments.filter(a => {
+                const d = new Date(a.appointment_dt);
+                return d.toLocaleDateString('en-CA') === todayStr;
+            }).length;
+            const upcoming = appointments.filter(a => new Date(a.appointment_dt) > now).length;
+            const reminders = appointments.filter(a => a.sent_reminder).length;
+
+            animateCounter('statTotal', total);
+            animateCounter('statToday', today);
+            animateCounter('statUpcoming', upcoming);
+            animateCounter('statReminders', reminders);
+        }
+
+        function animateCounter(id, target) {
+            const el = document.getElementById(id);
+            const current = parseInt(el.textContent) || 0;
+            if (current === target) return;
+
+            const duration = 400;
+            const steps = 20;
+            const increment = (target - current) / steps;
+            let step = 0;
+
+            const timer = setInterval(() => {
+                step++;
+                el.textContent = Math.round(current + increment * step);
+                if (step >= steps) {
+                    el.textContent = target;
+                    clearInterval(timer);
+                }
+            }, duration / steps);
+        }
+
+        function renderAppointments() {
+            const list = document.getElementById('appointmentsList');
+
+            if (appointments.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📅</div>
+                        <div class="empty-title">No appointments yet</div>
+                        <div class="empty-desc">Create your first appointment using the form on the left.<br>WhatsApp confirmations and reminders will be sent automatically.</div>
+                    </div>
+                `;
+                return;
+            }
+
+            const now = new Date();
+
+            list.innerHTML = appointments.map((a, i) => {
+                const dt = new Date(a.appointment_dt);
+                const isPast = dt < now;
+
+                // Format in the appointment's own timezone
+                const dateStr = dt.toLocaleDateString('en-US', {
+                    weekday: 'short',
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                    timeZone: a.timezone || userTimezone
+                });
+                const timeStr = dt.toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true,
+                    timeZone: a.timezone || userTimezone
+                });
+
+                let badgeClass, badgeText;
+                if (a.sent_reminder) {
+                    badgeClass = 'sent';
+                    badgeText = '✅ Reminder Sent';
+                } else if (isPast) {
+                    badgeClass = 'past';
+                    badgeText = '⏹ Past';
+                } else {
+                    badgeClass = 'pending';
+                    badgeText = '⏳ Pending';
+                }
+
+                const titleHtml = a.title ? `<span style="color: var(--accent-cyan); font-weight: normal;">— ${escapeHtml(a.title)}</span>` : '';
+                
+                let detailsHtml = '';
+                if (a.phone) detailsHtml += `<div class="appt-detail" title="Phone"><span class="icon">📞</span> ${escapeHtml(a.phone)}</div>`;
+                if (a.customer_email) detailsHtml += `<div class="appt-detail" title="Email"><span class="icon">📧</span> ${escapeHtml(a.customer_email)}</div>`;
+                detailsHtml += `<div class="appt-detail" title="Date"><span class="icon">📅</span> ${dateStr}</div>`;
+                detailsHtml += `<div class="appt-detail" title="Time"><span class="icon">🕐</span> ${timeStr} (${a.duration}m)</div>`;
+                if (a.location) detailsHtml += `<div class="appt-detail" title="Location"><span class="icon">📍</span> ${escapeHtml(a.location)}</div>`;
+                if (a.staff) detailsHtml += `<div class="appt-detail" title="Staff"><span class="icon">🧑‍⚕️</span> ${escapeHtml(a.staff)}</div>`;
+                detailsHtml += `<span class="tz-badge">${a.timezone || 'UTC'}</span>`;
+
+                const notesHtml = a.notes ? `<div class="appt-notes">"${escapeHtml(a.notes)}"</div>` : '';
+
+                return `
+                    <div class="appt-card" style="animation-delay: ${i * 0.05}s">
+                        <div class="appt-info">
+                            <div class="appt-name">${escapeHtml(a.customer_name)} ${titleHtml}</div>
+                            <div class="appt-details">
+                                ${detailsHtml}
+                            </div>
+                            ${notesHtml}
+                        </div>
+                        <span class="reminder-badge ${badgeClass}">${badgeText}</span>
+                        <button class="delete-btn" onclick="deleteAppointment(${a.id})" title="Delete appointment" aria-label="Delete appointment for ${escapeHtml(a.customer_name)}">🗑️</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ── Submit Form ───────────────────────────────────────────
+        async function handleSubmit(e) {
+            e.preventDefault();
+
+            const btn = document.getElementById('submitBtn');
+            btn.classList.add('loading');
+            btn.disabled = true;
+
+            const form = document.getElementById('appointmentForm');
+            const phoneRaw = document.getElementById('phone').value.trim();
+            const phone = phoneRaw ? (phoneRaw.startsWith('+') ? phoneRaw : '+' + phoneRaw) : '';
+
+            const payload = {
+                customer_name: document.getElementById('customerName').value.trim(),
+                customer_email: document.getElementById('customerEmail').value.trim(),
+                phone: phone,
+                appointment_dt: new Date(document.getElementById('appointmentDt').value).toISOString(),
+                duration: parseInt(document.getElementById('duration').value) || 30,
+                title: document.getElementById('title').value.trim(),
+                location: document.getElementById('location').value.trim(),
+                staff: document.getElementById('staff').value.trim(),
+                timezone: document.getElementById('timezone').value,
+                notes: document.getElementById('notes').value.trim()
+            };
+
+            try {
+                const res = await apiFetch('/api/appointments', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || 'Failed to create appointment');
+                }
+
+                const data = await res.json();
+                showToast(`Appointment created. ${data.whatsapp_status ? '(WhatsApp: ' + data.whatsapp_status + ')' : ''}`, 'success');
+                form.reset();
+                document.getElementById('timezone').value = userTimezone;
+                await loadAppointments();
+            } catch (err) {
+                showToast(err.message, 'error');
+            } finally {
+                btn.classList.remove('loading');
+                btn.disabled = false;
+            }
+        }
+
+        // ── Delete Appointment ────────────────────────────────────
+        async function deleteAppointment(id) {
+            if (!confirm('Delete this appointment? This cannot be undone.')) return;
+
+            try {
+                const res = await apiFetch(`${API_BASE}/${id}`, { method: 'DELETE' });
+                if (!res.ok) throw new Error('Failed to delete');
+                showToast('Appointment deleted.', 'success');
+                await loadAppointments();
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        // ── Toast ─────────────────────────────────────────────────
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<span>${type === 'success' ? '✅' : '❌'}</span> ${escapeHtml(message)}`;
+            container.appendChild(toast);
+
+            // Remove after animation completes
+            setTimeout(() => toast.remove(), 4200);
+        }
+
+        // ── Helpers ───────────────────────────────────────────────
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // ══════════════════════════════════════════════════════════
+        //  IMPORT FEATURE
+        // ══════════════════════════════════════════════════════════
+
+        let importedEvents = [];  // Parsed events from file
+        let allSelected = true;
+
+        // ── Drag & Drop Setup ────────────────────────────────────
+        (function setupImportZone() {
+            const zone = document.getElementById('importZone');
+            const fileInput = document.getElementById('importFileInput');
+
+            ['dragenter', 'dragover'].forEach(evt => {
+                zone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    zone.classList.add('drag-over');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(evt => {
+                zone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    zone.classList.remove('drag-over');
+                });
+            });
+
+            zone.addEventListener('drop', (e) => {
+                const file = e.dataTransfer.files[0];
+                if (file) handleImportFile(file);
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) handleImportFile(file);
+                fileInput.value = '';  // Reset for re-uploads
+            });
+        })();
+
+        // ── Handle File Upload ────────────────────────────────────
+        async function handleImportFile(file) {
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (!['ics', 'csv'].includes(ext)) {
+                showToast('Unsupported file type. Use .ics or .csv', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('timezone', userTimezone);
+
+            try {
+                const res = await apiFetch('/api/import/parse', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || 'Parse failed');
+                }
+
+                const data = await res.json();
+                importedEvents = data.events.map(e => ({
+                    ...e,
+                    selected: true,
+                    action: e.is_duplicate ? 'skip' : 'create',
+                    phoneOverride: e.phone || '',
+                }));
+
+                openImportModal(data);
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        // ── Open Modal ───────────────────────────────────────────
+        function openImportModal(data) {
+            const modal = document.getElementById('importModal');
+            const body = document.getElementById('modalBody');
+            const count = document.getElementById('modalCount');
+
+            count.textContent = `${data.events.length} event${data.events.length !== 1 ? 's' : ''}`;
+
+            let html = '';
+
+            // Default phone input
+            html += `
+                <div class="modal-phone-row">
+                    <span class="modal-phone-label">Default Phone (WhatsApp)</span>
+                    <input type="tel" class="modal-phone-input" id="importDefaultPhone"
+                           placeholder="+91 98765 43210" oninput="applyDefaultPhone()">
+                </div>
+            `;
+
+            // Column mapping (CSV only)
+            if (data.column_mapping && Object.keys(data.column_mapping).length > 0) {
+                const mappings = Object.entries(data.column_mapping)
+                    .map(([csv, field]) => `<b>${escapeHtml(csv)}</b> → ${field}`)
+                    .join(' &nbsp;|&nbsp; ');
+                html += `<div class="modal-col-mapping">Column mapping: ${mappings}</div>`;
+            }
+
+            // Parse errors
+            if (data.errors && data.errors.length > 0) {
+                html += `
+                    <details class="modal-errors">
+                        <summary>${data.errors.length} parse warning(s)</summary>
+                        ${data.errors.map(e => `<div>- ${escapeHtml(e)}</div>`).join('')}
+                    </details>
+                `;
+            }
+
+            // Event rows
+            if (importedEvents.length === 0) {
+                html += '<div class="empty-state" style="padding:40px"><div class="empty-icon">📭</div><div class="empty-title">No events found in file</div></div>';
+            } else {
+                html += importedEvents.map((evt, i) => renderImportEvent(evt, i)).join('');
+            }
+
+            body.innerHTML = html;
+            updateImportCount();
+            modal.classList.add('active');
+        }
+
+        function renderImportEvent(evt, idx) {
+            const dt = new Date(evt.appointment_dt);
+            const dateStr = dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: evt.timezone || userTimezone });
+            const timeStr = dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: evt.timezone || userTimezone });
+            const dupClass = evt.is_duplicate ? ' duplicate' : '';
+            const skipClass = evt.action === 'skip' ? ' skipped' : '';
+            const phoneEmpty = !evt.phoneOverride ? ' empty' : '';
+
+            let actionsHtml = '';
+            if (evt.is_duplicate) {
+                actionsHtml = `
+                    <div style="grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding-left: 46px;">
+                        <span class="dup-badge">DUPLICATE</span>
+                        <div class="dup-actions">
+                            <button class="dup-btn ${evt.action === 'rename' ? 'active' : ''}" onclick="setDupAction(${idx}, 'rename')">Rename</button>
+                            <button class="dup-btn ${evt.action === 'replace' ? 'active' : ''}" onclick="setDupAction(${idx}, 'replace')">Replace</button>
+                            <button class="dup-btn ${evt.action === 'skip' ? 'active' : ''}" onclick="setDupAction(${idx}, 'skip')">Skip</button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="import-event${dupClass}${skipClass}" id="importEvt${idx}">
+                    <input type="checkbox" class="import-check" ${evt.selected ? 'checked' : ''}
+                           onchange="toggleEventSelect(${idx}, this.checked)">
+                    <div class="import-event-info">
+                        <div class="import-event-name">${escapeHtml(evt.customer_name)}</div>
+                        <div class="import-event-meta">
+                            <span>📅 ${dateStr}</span>
+                            <span>🕐 ${timeStr}</span>
+                            <span class="tz-badge">${evt.timezone || 'UTC'}</span>
+                            ${evt.notes ? `<span style="font-style:italic;color:var(--text-muted)">"${escapeHtml(evt.notes.substring(0, 50))}${evt.notes.length > 50 ? '...' : ''}"</span>` : ''}
+                        </div>
+                    </div>
+                    <input type="tel" class="import-event-phone${phoneEmpty}" placeholder="Phone"
+                           value="${escapeHtml(evt.phoneOverride)}" oninput="setEventPhone(${idx}, this.value)">
+                    ${actionsHtml}
+                </div>
+            `;
+        }
+
+        // ── Modal Actions ────────────────────────────────────────
+        function closeImportModal() {
+            document.getElementById('importModal').classList.remove('active');
+            importedEvents = [];
+        }
+
+        function applyDefaultPhone() {
+            const phone = document.getElementById('importDefaultPhone').value.trim();
+            importedEvents.forEach((evt, i) => {
+                if (!evt.phone) {  // Only apply to events that had no phone originally
+                    evt.phoneOverride = phone;
+                    const input = document.querySelector(`#importEvt${i} .import-event-phone`);
+                    if (input) {
+                        input.value = phone;
+                        input.classList.toggle('empty', !phone);
+                    }
+                }
+            });
+        }
+
+        function toggleEventSelect(idx, checked) {
+            importedEvents[idx].selected = checked;
+            updateImportCount();
+        }
+
+        function setEventPhone(idx, value) {
+            importedEvents[idx].phoneOverride = value.trim();
+            const input = document.querySelector(`#importEvt${idx} .import-event-phone`);
+            if (input) input.classList.toggle('empty', !value.trim());
+        }
+
+        function setDupAction(idx, action) {
+            importedEvents[idx].action = action;
+            importedEvents[idx].selected = action !== 'skip';
+            // Re-render just this event
+            const el = document.getElementById(`importEvt${idx}`);
+            if (el) el.outerHTML = renderImportEvent(importedEvents[idx], idx);
+            updateImportCount();
+        }
+
+        function toggleSelectAll() {
+            allSelected = !allSelected;
+            importedEvents.forEach((evt, i) => {
+                evt.selected = allSelected;
+                const check = document.querySelector(`#importEvt${i} .import-check`);
+                if (check) check.checked = allSelected;
+            });
+            document.getElementById('selectAllBtn').textContent = allSelected ? 'Deselect All' : 'Select All';
+            updateImportCount();
+        }
+
+        function updateImportCount() {
+            const selected = importedEvents.filter(e => e.selected && e.action !== 'skip').length;
+            document.getElementById('importCountLabel').textContent = `${selected} selected`;
+            document.getElementById('confirmImportBtn').disabled = selected === 0;
+        }
+
+        // ── Confirm Import ───────────────────────────────────────
+        async function confirmImport() {
+            const btn = document.getElementById('confirmImportBtn');
+            btn.classList.add('loading');
+            btn.disabled = true;
+
+            const defaultPhone = document.getElementById('importDefaultPhone').value.trim();
+            const phone = defaultPhone ? (defaultPhone.startsWith('+') ? defaultPhone : '+' + defaultPhone) : '';
+
+            const events = importedEvents
+                .filter(e => e.selected)
+                .map(e => {
+                    let evtPhone = e.phoneOverride || '';
+                    evtPhone = evtPhone ? (evtPhone.startsWith('+') ? evtPhone : '+' + evtPhone) : '';
+                    return {
+                        customer_name: e.customer_name,
+                        customer_email: e.customer_email || '',
+                        phone: evtPhone || phone,
+                        appointment_dt: new Date(e.appointment_dt).toISOString(),
+                        timezone: e.timezone || userTimezone,
+                        notes: e.notes || '',
+                        action: e.action || 'create',
+                        existing_id: e.existing_id || null,
+                    };
+                });
+
+            try {
+                const res = await fetch('/api/import/confirm', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ events, default_phone: phone }),
+                });
+
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || 'Import failed');
+                }
+
+                const data = await res.json();
+                const parts = [];
+                if (data.imported) parts.push(`${data.imported} imported`);
+                if (data.replaced) parts.push(`${data.replaced} replaced`);
+                if (data.skipped) parts.push(`${data.skipped} skipped`);
+
+                showToast(parts.join(', ') + '.', 'success');
+
+                if (data.errors.length > 0) {
+                    data.errors.forEach(e => showToast(e, 'error'));
+                }
+
+                closeImportModal();
+                await loadAppointments();
+            } catch (err) {
+                showToast(err.message, 'error');
+            } finally {
+                btn.classList.remove('loading');
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
