@@ -1,5 +1,9 @@
 @echo off
-echo Starting WhatsApp Appointment Reminder Server...
-call venv\Scripts\activate.bat
-python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
-pause
+echo Starting Appointment Reminder Docker Stack...
+docker-compose up -d --build
+
+echo.
+echo Starting Tailscale Funnel on port 80...
+echo (Press Ctrl+C to stop the funnel and exit)
+echo.
+tailscale funnel 80
